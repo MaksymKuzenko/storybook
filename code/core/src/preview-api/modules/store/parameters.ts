@@ -42,10 +42,8 @@ export const combineParameters = (...parameterSets: (Parameters | undefined)[]) 
   return combined;
 };
 
-/**
- * Combine argTypes recursively, like parameters, but let the last `if` replace the earlier ones: the
- * keys of two conditions together are not a valid condition.
- */
+// Combines argTypes recursively, like parameters, but the last `if` replaces the earlier ones: the
+// keys of two conditions together are not a valid condition.
 export const combineArgTypes = (...argTypesSets: (Partial<ArgTypes> | undefined)[]) =>
   mapValues(combineParameters(...argTypesSets) as StrictArgTypes, (argType, name) =>
     argType?.if
