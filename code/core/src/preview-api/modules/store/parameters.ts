@@ -1,6 +1,7 @@
 // Utilities for handling parameters
-import type { Parameters } from 'storybook/internal/types';
+import type { ArgTypes, Parameters, StrictArgTypes } from 'storybook/internal/types';
 
+import { mapValues } from 'es-toolkit/object';
 import { isPlainObject } from 'es-toolkit/predicate';
 
 /**
@@ -40,3 +41,14 @@ export const combineParameters = (...parameterSets: (Parameters | undefined)[]) 
 
   return combined;
 };
+
+/**
+ * Combine argTypes recursively, like parameters, but let the last `if` replace the earlier ones: the
+ * keys of two conditions together are not a valid condition.
+ */
+export const combineArgTypes = (...argTypesSets: (Partial<ArgTypes> | undefined)[]) =>
+  mapValues(combineParameters(...argTypesSets) as StrictArgTypes, (argType, name) =>
+    argType?.if
+      ? { ...argType, if: argTypesSets.findLast((argTypes) => argTypes?.[name]?.if)?.[name]?.if }
+      : argType
+  );

@@ -61,6 +61,14 @@ test('a story keeps the tags that the story it extends removes from the meta', (
   expect(Child.composed.tags).toContain('child');
 });
 
+// https://github.com/storybookjs/storybook/issues/22898
+test('a story replaces the control condition of the story it extends', () => {
+  const Parent = meta.story({ argTypes: { label: { if: { arg: 'title', exists: true } } } });
+  const Child = Parent.extend({ argTypes: { label: { if: { arg: 'showLabel', eq: true } } } });
+
+  expect(Child.composed.argTypes.label.if).toEqual({ arg: 'showLabel', eq: true });
+});
+
 describe('legacy preview annotation namespaces', () => {
   test('keep factory addon types when mixed with factory addons', () => {
     const mixedPreview = definePreview({

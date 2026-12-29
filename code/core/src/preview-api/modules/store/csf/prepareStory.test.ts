@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   ArgsEnhancer,
+  Conditional,
   NormalizedComponentAnnotations,
   NormalizedStoryAnnotations,
   PreparedStory,
@@ -331,6 +332,37 @@ describe('prepareStory', () => {
         nested: { name: 'nested', type: booleanType, a: 'story', b: 'component', c: 'global' },
       });
     });
+
+    // https://github.com/storybookjs/storybook/issues/22898
+    describe('override an inherited condition', () => {
+      const inherited = { arg: 'title', exists: true };
+
+      it.each<{ override: string; condition: Conditional }>([
+        { override: 'with another test', condition: { arg: 'showText', eq: true } },
+        { override: 'with the default test', condition: { arg: 'showText' } },
+        { override: 'with a global', condition: { global: 'locale', exists: true } },
+      ])('$override', ({ condition }) => {
+        const argTypes = { text: { name: 'text', description: 'Body', if: inherited } };
+        const override = { text: { name: 'text', if: condition } };
+
+        const inStory = prepareStory(
+          { id, name, argTypes: override, moduleExport },
+          { id, title, argTypes },
+          { render }
+        );
+        const inComponent = prepareStory(
+          { id, name, moduleExport },
+          { id, title, argTypes: override },
+          { render, argTypes }
+        );
+
+        const expected = { text: { name: 'text', description: 'Body', if: condition } };
+        expect(inStory.argTypes).toEqual(expected);
+        expect(inComponent.argTypes).toEqual(expected);
+        expect(argTypes.text.if).toBe(inherited);
+      });
+    });
+
     describe('argTypesEnhancers', () => {
       it('allows you to alter argTypes when stories are added', () => {
         const enhancer = vi.fn((context) => ({ ...context.argTypes, c: { name: 'd' } }));
